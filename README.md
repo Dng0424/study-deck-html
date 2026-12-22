@@ -6,6 +6,10 @@
 
 适合搭配任意 **AI 聊天 / 侧边栏**（ChatGPT、Claude、Gemini、DeepSeek、Copilot 等）边看边追问。
 
+> **推荐用法**：使用 **Chrome 浏览器**打开课件，搭配右侧 **Gemini 侧边栏**（或任意浏览器 AI 侧边栏扩展），可直接划词引用当前页文本/公式，在侧边栏无缝追问，无需来回切窗口。
+
+![Chrome + AI 侧边栏伴学使用示例](assets/preview-chrome-sidebar.jpg)
+
 ---
 
 ## 核心特性

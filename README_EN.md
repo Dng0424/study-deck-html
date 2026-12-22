@@ -4,6 +4,10 @@ English | [中文](README.md)
 
 An open-source **Agent Skill** that turns lecture notes, papers, handouts, or any topic into a **single-file, PPT-style interactive HTML study deck** designed to work alongside **any AI assistant** (ChatGPT, Claude, Gemini, DeepSeek, Copilot, etc.).
 
+> **Recommended setup**: Open the deck in **Chrome** with the **Gemini side panel** (or any AI sidebar extension). You can quote selected text/formulas directly and ask follow-up questions in the side panel without switching tabs.
+
+![Chrome + AI side panel example](assets/preview-chrome-sidebar.jpg)
+
 ---
 
 ## Key Features
