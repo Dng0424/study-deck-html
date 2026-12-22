@@ -12,8 +12,7 @@ An open-source **Agent Skill** that turns lecture notes, papers, handouts, or an
 
 Explore **`Transformers & Scaled Dot-Product Attention`** — an 8-slide interactive deck with 3 labs (live Softmax saturation & Jacobian Canvas, Multi-Head tensor shape stepper, Manual SDPA vs. FlashAttention tabs) and 5 diagnostic quizzes:
 
-- **Built deck**: [`demo/index.html`](demo/index.html) (live via GitHub Pages once enabled: `https://dng0424.github.io/study-deck-html/demo/`)
-- **Source fragments**: [`demo/slides.html`](demo/slides.html) · [`demo/custom.js`](demo/custom.js)
+- **Single-file demo**: [`demo/index.html`](demo/index.html) (live via GitHub Pages once enabled: `https://dng0424.github.io/study-deck-html/demo/`)
 
 ---
 
