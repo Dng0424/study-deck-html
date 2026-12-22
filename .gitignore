@@ -14,3 +14,5 @@ scratch/
 slides.html
 custom.js
 custom.css
+!demo/slides.html
+!demo/custom.js

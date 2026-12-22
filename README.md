@@ -10,6 +10,13 @@
 
 ![Chrome + AI 侧边栏伴学使用示例](assets/preview-chrome-sidebar.jpg)
 
+### 在线 Demo（English Deep Learning Deck）
+
+仓库内置了一份英文深度学习交互课件示例 **`Transformers & Scaled Dot-Product Attention`**（8 页 / 3 个交互实验 / 5 道诊断题）：
+
+- **成品 HTML**：[`demo/index.html`](demo/index.html)（开启 GitHub Pages 后访问：`https://dng0424.github.io/study-deck-html/demo/`）
+- **源码片段**：[`demo/slides.html`](demo/slides.html) · [`demo/custom.js`](demo/custom.js)
+
 ---
 
 ## 核心特性

@@ -1,0 +1,255 @@
+  <!-- Slide 1: Cover -->
+  <section class="slide cover active" id="slide-cover" data-title="Overview">
+    <div class="cover-grid">
+      <div class="cover-main">
+        <span class="cover-badge">DEEP LEARNING · INTERACTIVE DEMO</span>
+        <h1>Transformers &amp; Scaled Dot-Product Attention</h1>
+        <div class="cover-sub">From variance scaling proofs and Softmax Jacobian saturation to Multi-Head tensor shapes and FlashAttention-ready PyTorch.</div>
+        <div class="cover-meta" id="coverMeta"></div>
+        <ul class="cover-list">
+          <li>Prove why $1/\sqrt{d_k}$ preserves unit logit variance and prevents vanishing gradients</li>
+          <li>Interact with live Canvas distributions, entropy, and Jacobian sensitivity</li>
+          <li>Select any equation or line of code to pop up <b>✦ Ask AI / Copy LaTeX</b></li>
+        </ul>
+        <button class="resume-btn" id="resumeBtn" hidden></button>
+      </div>
+      <div class="cover-route">
+        <div class="route-label">ROADMAP</div>
+        <div class="cover-tile" data-target="slide-motivation"><span class="tile-pg">P.?</span><div><h4>Why Self-Attention?</h4><p>RNN vs. Conv1D vs. Attention complexity</p></div></div>
+        <div class="cover-tile" data-target="slide-scaling"><span class="tile-pg">P.?</span><div><h4>Scaling Proof &amp; Intuition</h4><p>Variance growth and saturation mechanics</p></div></div>
+        <div class="cover-tile" data-target="slide-sim"><span class="tile-pg">P.?</span><div><h4>Lab 1 · Softmax Saturation</h4><p>Live $d_k$ slider, entropy &amp; Jacobian flow</p></div></div>
+        <div class="cover-tile" data-target="slide-shapes"><span class="tile-pg">P.?</span><div><h4>Lab 2 · Tensor Shape Stepper</h4><p>Multi-Head Attention dimensions step by step</p></div></div>
+        <div class="cover-tile" data-target="slide-code"><span class="tile-pg">P.?</span><div><h4>Lab 3 · PyTorch &amp; Pitfalls</h4><p>Manual SDPA vs. FlashAttention dispatch</p></div></div>
+        <div class="cover-tile" data-target="slide-quiz"><span class="tile-pg">P.?</span><div><h4>Diagnostic Quiz</h4><p>5 conceptual &amp; engineering checks</p></div></div>
+      </div>
+    </div>
+    <div class="cover-foot">
+      <span><kbd>←</kbd> <kbd>→</kbd> Navigate · <kbd>T</kbd> Contents · <kbd>D</kbd> Theme · <kbd>L</kbd> ENG/中文 · <kbd>C</kbd> AI Tutor · <kbd>?</kbd> Help</span>
+      <span>Ctrl+P Print Handout</span>
+    </div>
+  </section>
+
+  <!-- Slide 2: Motivation & Complexity Trade-offs -->
+  <section class="slide" id="slide-motivation" data-title="Why Self-Attention?" data-section="1 · Foundations">
+    <div class="slide-accent" style="background:var(--navy)"></div>
+    <div class="slide-head">
+      <div class="head-left"><span class="pill">01 · Motivation</span><span class="slide-title">Why Self-Attention Replaced Recurrence</span></div>
+      <span class="slide-sub">Trading $O(T^2)$ memory for $O(1)$ path length and full GPU parallelism</span>
+    </div>
+    <div class="grid-2">
+      <div class="card accent-navy stack span-2">
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr><th>Layer Type</th><th>Complexity / Layer</th><th>Sequential Ops</th><th>Max Path Length</th><th>Bottleneck</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><b>RNN / LSTM</b></td><td>$O(T \cdot D^2)$</td><td><span class="hit">$O(T)$</span></td><td><span class="hit">$O(T)$</span></td><td>Cannot parallelize over time $T$; vanishing memory</td></tr>
+              <tr><td><b>Conv1D (kernel $k$)</b></td><td>$O(k \cdot T \cdot D^2)$</td><td>$O(1)$</td><td>$O(\log_k T)$</td><td>Local receptive field requires deep stacking</td></tr>
+              <tr><td><b>Self-Attention</b></td><td><span class="mark">$O(T^2 \cdot D + T \cdot D^2)$</span></td><td><span class="key">$O(1)$</span></td><td><span class="key">$O(1)$</span></td><td>Quadratic attention matrix $T \times T$ memory</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card accent-teal stack">
+        <div class="card-title teal">Core Mental Model</div>
+        <ul class="pts">
+          <li>Every token acts as a <b>Query</b> ($Q$) searching a dictionary of <b>Keys</b> ($K$)</li>
+          <li>Similarity scores become a soft probability distribution over <b>Values</b> ($V$)</li>
+          <li>Unlike RNN hidden states, distant tokens interact in <b>a single hop</b></li>
+        </ul>
+      </div>
+      <div class="card accent-violet stack">
+        <div class="card-title violet">Systems / Control Analogy</div>
+        <div class="callout ctrl"><b>Control View</b>An RNN compresses the entire past into one fixed-width state vector $h_t$ (like a low-order observer). Self-Attention keeps the full history buffer accessible via content-addressable lookup.</div>
+        <div class="callout key"><b>Hardware Win</b>Replacing sequential loops with batched GEMMs (`Q @ K.T`) saturates Tensor Cores during training.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 3: Scaled Dot-Product Formula & Variance Proof -->
+  <section class="slide" id="slide-scaling" data-title="Scaling Proof & Intuition" data-section="1 · Foundations">
+    <div class="slide-accent" style="background:var(--teal)"></div>
+    <div class="slide-head">
+      <div class="head-left"><span class="pill teal">02 · Theory</span><span class="slide-title">Why Divide by $\sqrt{d_k}$?</span></div>
+      <span class="slide-sub">Dot-product variance grows linearly with dimension $d_k$</span>
+    </div>
+    <div class="grid-2">
+      <div class="card accent-navy stack span-2">
+        <div class="formula-hero">
+          $$\operatorname{Attention}(Q, K, V) = \operatorname{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V$$
+          <span class="fh-cap">Each row of the attention matrix sums to $1$ across the key dimension</span>
+        </div>
+      </div>
+      <div class="card accent-teal stack">
+        <div class="card-title teal">Variance Proof (Independent Unit Entries)</div>
+        <ol class="steps">
+          <li>Assume $q_i, k_i$ are independent with $\mathbb{E}[q_i]=\mathbb{E}[k_i]=0$ and $\operatorname{Var}(q_i)=\operatorname{Var}(k_i)=1$.</li>
+          <li>Each term has $\operatorname{Var}(q_i k_i) = \mathbb{E}[q_i^2]\mathbb{E}[k_i^2] - 0 = 1$.</li>
+          <li>Summing $d_k$ independent terms gives $\operatorname{Var}(q^\top k) = d_k$. Scaling by $1/\sqrt{d_k}$ restores variance to $1$.</li>
+        </ol>
+      </div>
+      <div class="card accent-coral stack">
+        <div class="card-title coral">Softmax Saturation &amp; Gradient Collapse</div>
+        <div class="math-line math-center">$$\frac{\partial p_i}{\partial z_j} = p_i(\delta_{ij} - p_j)$$</div>
+        <div class="callout pit"><b>Pitfall</b>When logits grow large ($d_k \gg 1$), $p \to \text{one-hot}$, so $p_i(1-p_i) \to 0$ and gradients vanish across the attention weights.</div>
+        <div class="callout ctrl"><b>Signal Analogy</b>Dividing by $\sqrt{d_k}$ acts as automatic gain control before a nonlinear saturating actuator.</div>
+        <details class="think-box">
+          <summary>Pause 5s: Why $\sqrt{d_k}$ instead of $d_k$?</summary>
+          <div class="think-body">Variance scales quadratically: $\operatorname{Var}(X/c) = \operatorname{Var}(X)/c^2$. Setting $c = \sqrt{d_k}$ yields unit variance $1$. Dividing by $d_k$ shrinks variance to $1/d_k$, collapsing attention toward a uniform average.</div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 4: Interactive Lab 1 - Softmax Saturation & Gradient Flow -->
+  <section class="slide" id="slide-sim" data-title="Lab 1 · Softmax Saturation" data-section="2 · Interactive Labs">
+    <div class="slide-accent" style="background:var(--coral)"></div>
+    <div class="slide-head">
+      <div class="head-left"><span class="pill coral">Lab 1 · Canvas</span><span class="slide-title">Drag $d_k$: Distribution, Entropy &amp; Jacobian</span></div>
+      <span class="slide-sub">Standardized base logits $z = [1.2, 0.3, -0.4, 0.8, -0.9, 0.1]$ scaled by $\sqrt{d_k}$</span>
+    </div>
+    <div class="grid-2-1">
+      <div class="card accent-coral stack">
+        <div class="slider-row">
+          <b>Head dim $d_k$ =</b>
+          <span class="val" id="dkVal">64</span>
+          <input type="range" id="dkSlider" min="1" max="512" step="1" value="64">
+        </div>
+        <div class="slider-row">
+          <label><input type="checkbox" id="scaleToggle" checked> Enable $1/\sqrt{d_k}$ scaling</label>
+        </div>
+        <div class="canvas-box"><canvas id="attnCanvas"></canvas></div>
+        <div class="legend">
+          <span><i style="background:var(--teal)"></i>Active Softmax weights</span>
+          <span><i style="background:var(--coral)"></i>Unscaled baseline (saturates)</span>
+        </div>
+      </div>
+      <div class="card accent-navy stack">
+        <div class="card-title navy">Live Diagnostics</div>
+        <div class="step-box" id="attnReadout"></div>
+        <div class="callout tip"><b>Try this</b>Uncheck scaling and drag $d_k$ from `1` to `256`. Watch the max weight lock onto `~100%`, entropy drop near `0`, and peak Jacobian $p_{\max}(1-p_{\max})$ collapse.</div>
+        <div class="callout ok"><b>Takeaway</b>With $1/\sqrt{d_k}$, both the distribution entropy and gradient bandwidth remain invariant to $d_k$.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 5: Interactive Lab 2 - Multi-Head Tensor Shape Stepper -->
+  <section class="slide" id="slide-shapes" data-title="Lab 2 · Tensor Shape Stepper" data-section="2 · Interactive Labs">
+    <div class="slide-accent" style="background:var(--violet)"></div>
+    <div class="slide-head">
+      <div class="head-left"><span class="pill violet">Lab 2 · Shapes</span><span class="slide-title">Multi-Head Attention Tensor Flow</span></div>
+      <span class="slide-sub">Always track every dimension before writing matrix multiplies</span>
+    </div>
+    <div class="card accent-violet stack">
+      <div class="tab-bar" style="justify-content:space-between;align-items:center;">
+        <b id="shapeStepTitle"></b>
+        <div style="display:flex;gap:6px;">
+          <button class="mini-btn" onclick="moveShapeStep(-1)">← Prev</button>
+          <button class="mini-btn solid" onclick="moveShapeStep(1)">Next →</button>
+        </div>
+      </div>
+      <div class="step-box" id="shapeStepBody"></div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Symbol</th><th>Meaning</th><th>Typical Value</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td>$B$</td><td>Batch size</td><td>`32`</td><td>Independent sequences in parallel</td></tr>
+            <tr><td>$T$</td><td>Sequence length</td><td>`512` / `4096`</td><td>Quadratic cost axis in $QK^\top$</td></tr>
+            <tr><td>$D$</td><td>Model width ($d_{\text{model}}$)</td><td>`512` / `768`</td><td>Divisible by head count $H$</td></tr>
+            <tr><td>$H, d_k$</td><td>Heads &amp; per-head dim</td><td>`8`, `64`</td><td>$D = H \cdot d_k$ (total params: $4D^2$)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 6: Lab 3 - PyTorch Implementation & FlashAttention Tab Comparison -->
+  <section class="slide" id="slide-code" data-title="Lab 3 · PyTorch & Pitfalls" data-section="2 · Interactive Labs">
+    <div class="slide-accent" style="background:var(--green)"></div>
+    <div class="slide-head">
+      <div class="head-left"><span class="pill green">Lab 3 · Code</span><span class="slide-title">PyTorch SDPA &amp; Production Pitfalls</span></div>
+      <span class="slide-sub">Compare explicit math against PyTorch's fused FlashAttention backend</span>
+    </div>
+    <div class="grid-2">
+      <div class="card accent-green stack">
+        <div class="tab-bar">
+          <button class="tab-btn active" onclick="pickCodeTab('manual', this)">Manual SDPA</button>
+          <button class="tab-btn" onclick="pickCodeTab('fused', this)">Fused / FlashAttention</button>
+        </div>
+        <div id="codePaneManual">
+          <pre class="code-box" data-lang="py" data-hl="4-7">import math, torch
+
+def sdpa(q, k, v, causal=False):
+    # q, k, v: [B, H, T, d_k]
+    d_k = q.size(-1)
+    scores = (q @ k.transpose(-2, -1)) / math.sqrt(d_k)
+    if causal:
+        m = torch.triu(torch.ones_like(scores), diagonal=1)
+        scores = scores.masked_fill(m.bool(), float("-inf"))
+    attn = scores.softmax(dim=-1)
+    return attn @ v, attn</pre>
+        </div>
+        <div id="codePaneFused" style="display:none;">
+          <pre class="code-box" data-lang="py" data-hl="3-6">import torch.nn.functional as F
+
+# Dispatches to FlashAttention / Memory-Efficient
+# Attention kernels without materializing [B, H, T, T].
+out = F.scaled_dot_product_attention(
+    q, k, v, is_causal=True, dropout_p=0.1
+)</pre>
+        </div>
+      </div>
+      <div class="card accent-amber stack">
+        <div class="card-title amber">3 High-Frequency Engineering Bugs</div>
+        <ul class="pts">
+          <li><b>Masking after Softmax</b>: always fill masked entries with $-\infty$ <i>before</i> Softmax, never multiply by `0` after.</li>
+          <li><b>FP16 overflow</b>: avoid hardcoded `-1e9` under `float16` (max ~`65504`); use `float("-inf")` or dtype-safe finfo min.</li>
+          <li><b>Wrong reduction axis</b>: normalize over `dim=-1` (keys) so every query row forms a valid probability distribution.</li>
+        </ul>
+        <details class="think-box">
+          <summary>Pause 5s: What happens if an entire mask row is `-inf`?</summary>
+          <div class="think-body">Every $\exp(-\infty)=0$, so the Softmax denominator becomes `0` and the row evaluates to `NaN` — which propagates silently through the entire backward pass.</div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide 7: Diagnostic Quiz -->
+  <section class="slide" id="slide-quiz" data-title="Diagnostic Quiz" data-section="3 · Retrieval Practice">
+    <div class="slide-accent" style="background:var(--coral)"></div>
+    <div class="slide-head">
+      <div class="head-left"><span class="pill coral">Self-Check</span><span class="slide-title">Diagnostic Quiz (Hint First → Answer)</span></div>
+      <span class="quiz-stat" id="stat-quiz-dl"></span>
+    </div>
+    <div class="quiz-list" id="quiz-dl"></div>
+  </section>
+
+  <!-- Slide 8: Final Offline Checklist & Review Export -->
+  <section class="slide" id="slide-review" data-title="Checklist & Export" data-section="3 · Retrieval Practice">
+    <div class="slide-accent" style="background:var(--amber)"></div>
+    <div class="slide-head">
+      <div class="head-left"><span class="pill amber" data-i18n="rvPill">Wrap-up</span><span class="slide-title" data-i18n="rvTitle">15-min Offline Check &amp; Review Export</span></div>
+      <span class="slide-sub" data-i18n="rvSub">Mastery means writing it from scratch with the screen off</span>
+    </div>
+    <div class="grid-2">
+      <div class="card accent-amber stack">
+        <div class="card-title amber" data-i18n="rvCheckHead">1. Offline Checklist</div>
+        <label class="check-item"><input type="checkbox" data-chk="c1"><span>Derive $\operatorname{Var}(q^\top k) = d_k$ on paper and explain why scaling uses $\sqrt{d_k}$ rather than $d_k$.</span></label>
+        <label class="check-item"><input type="checkbox" data-chk="c2"><span>Write `sdpa(q, k, v, causal)` from memory with exact tensor shapes at every line.</span></label>
+        <label class="check-item"><input type="checkbox" data-chk="c3"><span>Explain why FlashAttention avoids materializing the $[B, H, T, T]$ matrix in HBM and why that matters for long context.</span></label>
+        <div class="stat-grid" id="reviewSummary"></div>
+      </div>
+      <div class="card accent-green stack">
+        <div class="card-title green" data-i18n="rvFeynmanHead">2. Feynman Summary (2 sentences)</div>
+        <textarea class="feynman-box" id="feynmanInput" data-i18n-ph="rvFeynmanPh" placeholder="Biggest counterintuitive insight / pitfall / connection to prior knowledge… (auto-saved)"></textarea>
+        <div class="btn-row">
+          <button class="mini-btn solid" data-i18n="copyMd" onclick="exportReviewMD()">Copy Review MD</button>
+          <button class="mini-btn" data-i18n="downloadMd" onclick="downloadReviewMD()">Download .md</button>
+          <button class="mini-btn" data-i18n="rvAskStarred" onclick="copyStarredForAI()">✦ Ask AI: Bookmarks</button>
+          <button class="mini-btn" data-i18n="rvJumpWarn" onclick="jumpToWarn()">↻ Go to Review Items</button>
+        </div>
+        <div class="note" data-i18n="rvNote">Exports mastery stats, bookmarked slides, review questions (clean LaTeX), slide notes, and your summary — ready for Obsidian or your error log.</div>
+      </div>
+    </div>
+  </section>
