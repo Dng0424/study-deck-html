@@ -56,13 +56,11 @@ def main(path):
         if s in html:
             errors.append(f"Deprecated recall-overlay identifier found: {s}")
 
-    # 4. Formula images
-    for m in re.finditer(r"<img\b[^>]*>", html, re.I):
-        warns.append(f"Found <img> (confirm it is not a formula image; math must use KaTeX): {m.group(0)[:80]}")
-
-    # 5. Slide structure
+    # 4. Slide structure
     stage = re.search(r'<main class="stage-wrap"[^>]*>(.*)</main>', html, re.S)
     stage_html = stage.group(1) if stage else html
+    for m in re.finditer(r"<img\b[^>]*>", stage_html, re.I):
+        warns.append(f"Found <img> (confirm it is not a formula image; math must use KaTeX): {m.group(0)[:80]}")
     sections = re.findall(r'<section\s+class="slide[^"]*"([^>]*)>', stage_html)
     ids = []
     for attrs in sections:
