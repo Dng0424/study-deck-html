@@ -115,6 +115,11 @@ def main(path):
     for m in re.finditer(r"getElementById\(['\"]([^'\"]+)['\"]\)", custom_code):
         if f'id="{m.group(1)}"' not in html:
             warns.append(f"deck-custom references missing element #{m.group(1)}")
+    if ids and not re.search(r'<section\s+class="[^"]*\bactive\b[^"]*"', stage_html):
+        warns.append("No slide has initial `active` class (build_deck.py adds it automatically)")
+    bad_tex = re.findall(r"(?<!\\)\\(text\{|tau\b|theta\b|times\b|frac\{|forall\b|beta\b|nu\b|right\b|nabla\b|neg\b)", custom_code)
+    if bad_tex:
+        errors.append("deck-custom appears to contain unescaped LaTeX command(s) in JS strings (use \\\\): " + ", ".join(sorted(set(bad_tex))[:8]))
 
     # 8. JS syntax check (when node is installed)
     node = shutil.which("node")

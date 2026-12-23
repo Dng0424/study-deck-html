@@ -70,7 +70,13 @@ def main():
         if custom_css:
             doc = doc.replace("</head>", f'<style id="deck-custom-style">\n{custom_css}\n</style>\n</head>', 1)
 
-    # 3. Replace SLIDES block
+    # 3. Replace SLIDES block (ensure first slide carries `active` to prevent blank first frame)
+    if not re.search(r'<section\s+class="[^"]*\bactive\b[^"]*"', slides_html):
+        slides_html = re.sub(
+            r'(<section\s+class="slide\b)([^"]*")',
+            r'\1 active\2',
+            slides_html, count=1
+        )
     i1, i2 = doc.find(SLIDES_START), doc.find(SLIDES_END)
     if i1 < 0 or i2 < 0 or i2 <= i1:
         sys.exit("[ERROR] Skeleton SLIDES markers missing or out of order")
@@ -87,8 +93,10 @@ def main():
 
     out_path = os.path.abspath(args.out)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    with open(out_path, "w", encoding="utf-8", newline="\n") as f:
+    tmp_path = out_path + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8", newline="\n") as f:
         f.write(doc)
+    os.replace(tmp_path, out_path)
     print(f"[BUILD] Assembled: {out_path} ({len(doc.encode('utf-8'))} bytes)")
 
     if not args.no_check and os.path.exists(CHECKER):

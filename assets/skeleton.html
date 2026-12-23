@@ -620,6 +620,7 @@ body.scroll-mode .slide.cover { min-height: 68vh; }
 
 <div class="offline-bar" id="offlineBar">
   <span data-i18n="offlineMsg">离线或 CDN 受限：公式暂以 LaTeX 源码显示（不影响阅读与复制给 AI）。</span>
+  <button class="mini-btn" onclick="retryKaTeX()">Retry / 重试</button>
   <button class="mini-btn" data-i18n="offlineDismiss" onclick="document.getElementById('offlineBar').classList.remove('show')">知道了</button>
 </div>
 
@@ -1053,29 +1054,54 @@ const KATEX_CDNS = [
   'https://cdn.staticfile.net/KaTeX/0.16.11'
 ];
 function loadKaTeX(idx = 0) {
-  if (idx >= KATEX_CDNS.length) { document.getElementById('offlineBar')?.classList.add('show'); return; }
+  if (idx >= KATEX_CDNS.length) {
+    document.getElementById('offlineBar')?.classList.add('show');
+    return;
+  }
   const base = KATEX_CDNS[idx];
+  let settled = false;
+  let timer = null;
   const link = document.createElement('link');
   link.rel = 'stylesheet'; link.href = `${base}/katex.min.css`;
   link.onload = () => setTimeout(updateMoreHint, 60);
-  document.head.appendChild(link);
   const s1 = document.createElement('script');
+  let s2 = null;
+  const failNext = () => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    link.remove();
+    s1.remove();
+    s2?.remove();
+    loadKaTeX(idx + 1);
+  };
+  timer = setTimeout(failNext, 4000);
   s1.src = `${base}/katex.min.js`;
   s1.onload = () => {
-    const s2 = document.createElement('script');
+    if (settled) return;
+    s2 = document.createElement('script');
     s2.src = `${base}/contrib/auto-render.min.js`;
     s2.onload = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      document.getElementById('offlineBar')?.classList.remove('show');
       renderMathIn(scrollMode ? stageEl : (slides[cur] || document.body));
       renderMathIn(document.getElementById('notePanel'));
       setTimeout(updateMoreHint, 80);
       setTimeout(updateMoreHint, 450);
       document.fonts?.ready?.then(() => setTimeout(updateMoreHint, 40));
     };
-    s2.onerror = () => loadKaTeX(idx + 1);
+    s2.onerror = failNext;
     document.head.appendChild(s2);
   };
-  s1.onerror = () => { link.remove(); loadKaTeX(idx + 1); };
+  s1.onerror = failNext;
+  document.head.appendChild(link);
   document.head.appendChild(s1);
+}
+function retryKaTeX() {
+  document.getElementById('offlineBar')?.classList.remove('show');
+  loadKaTeX(0);
 }
 function renderMathIn(el) {
   if (typeof renderMathInElement === 'function' && el) {
